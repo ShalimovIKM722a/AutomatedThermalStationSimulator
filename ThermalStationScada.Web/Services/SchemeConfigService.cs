@@ -11,7 +11,7 @@ public class SchemeConfigService
     {
         Name = "Температура котла",
         Topic = "thermalStation/1/sensors/boiler/temperature",
-        X = 540, Y = 145, Max = 1000
+        X = 540, Y = 145, Max = 600
     },
     new SensorView
     {

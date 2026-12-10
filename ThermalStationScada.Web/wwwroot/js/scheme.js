@@ -1,4 +1,5 @@
-﻿function showReading(r) {
+﻿
+function showReading(r) {
     document.querySelectorAll(
         `.sensor[data-topic="${r.topic}"]`
     ).forEach(el => {
@@ -39,8 +40,28 @@ function showActuator(a) {
     ).forEach(el => {
         el.classList.toggle('on', a.isOn);
         el.classList.toggle('off', !a.isOn);
-        el.querySelector('.state').textContent = a.isOn ? 'УВІМК' : 'ВИМК';
-        el.title = a.reason;
+
+        const state = el.querySelector('.state');
+
+        if (state) {
+            state.textContent = a.isOn ? 'УВІМК' : 'ВИМК';
+        }
+
+        const changedAt = el.querySelector('.changed-at');
+
+        if (changedAt) {
+            if (a.changedAtUtc) {
+                const date = new Date(a.changedAtUtc);
+
+                if (!Number.isNaN(date.getTime())) {
+                    changedAt.textContent =
+                        'Останнє перемикання: ' +
+                        date.toLocaleString('uk-UA');
+                }
+            }
+        }
+
+        el.title = a.reason || '';
     });
 }
 
@@ -67,5 +88,7 @@ async function refreshActuators() {
 
 refresh();
 refreshActuators();
+
 setInterval(refresh, 2000);
 setInterval(refreshActuators, 1000);
+
