@@ -1,5 +1,5 @@
-﻿using AutomatedThermalStationSimulator.Systems;
-using Models;
+﻿using Models;
+using Models.Systems;
 
 namespace AutomatedThermalStationSimulator.Mqtt
 {

@@ -63,6 +63,23 @@ namespace ThermalStationScada.Web.Services
             {
                 string topic = e.ApplicationMessage.Topic;
                 string json = e.ApplicationMessage.ConvertPayloadToString();
+                if (topic.Contains("/actuators/"))
+                {
+                    ActuatorPayload? actuatorPayload =
+                    JsonSerializer.Deserialize<ActuatorPayload>(json, JsonOptions);
+                    if (actuatorPayload is not null)
+                    {
+                        _actuatorCache.Update(new ActuatorState
+                        {
+                            Topic = topic,
+                            IsOn = actuatorPayload.IsOn,
+                            Reason = actuatorPayload.Reason,
+                            ChangedAtUtc = actuatorPayload.ChangedAtUtc
+                        });
+                    }
+                    return Task.CompletedTask;
+                }
+
                 MqttPayload? payload = JsonSerializer.Deserialize<MqttPayload>
                 (json, JsonOptions);
                 if (payload is not null)

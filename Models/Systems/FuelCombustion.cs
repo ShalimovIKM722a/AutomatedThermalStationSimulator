@@ -1,6 +1,6 @@
 ﻿namespace Models.Systems;
 
-public class FuelCombustion
+public class FuelCombustion : IActuator
 {
     public bool IsOn { get; set; }
 
