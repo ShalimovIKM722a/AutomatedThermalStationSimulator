@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using System.CodeDom.Compiler;
 using ThermalStationScada.Web.Controllers;
 using ThermalStationScada.Web.Data;
+using ThermalStationScada.Web.Notifications;
 using ThermalStationScada.Web.Security;
 using ThermalStationScada.Web.Services;
 
@@ -85,6 +86,22 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 
 builder.Services.AddSingleton<LiveValuesCache>();
 builder.Services.AddSingleton<SchemeConfigService>();
+
+builder.Services.Configure<TelegramOptions>(
+    builder.Configuration.GetSection("Telegram"));
+
+builder.Services.Configure<EmailOptions>(
+    builder.Configuration.GetSection("Email"));
+
+builder.Services.AddHttpClient();
+
+builder.Services.AddSingleton<INotificationChannel, TelegramChannel>();
+builder.Services.AddSingleton<INotificationChannel, LogChannel>();
+builder.Services.AddSingleton<INotificationChannel, EmailChannel>();
+
+builder.Services.AddSingleton<NotificationService>();
+builder.Services.AddSingleton<AlarmMonitor>();
+
 builder.Services.AddHostedService<MqttListener>();
 
 var app = builder.Build();
