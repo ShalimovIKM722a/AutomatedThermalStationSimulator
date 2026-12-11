@@ -1,6 +1,7 @@
 ﻿using Models.Entities;
 using MQTTnet;
 using System.Text.Json;
+using ThermalStationScada.Web.Notifications;
 
 namespace ThermalStationScada.Web.Services
 {
@@ -10,18 +11,21 @@ namespace ThermalStationScada.Web.Services
         new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private readonly LiveValuesCache _cache;
         private readonly ActuatorStateCache _actuatorCache;
+
+        private readonly AlarmMonitor _alarms;
+
         private readonly IConfiguration _config;
         private readonly ILogger<MqttListener> _logger;
 
         public MqttListener(LiveValuesCache cache, ActuatorStateCache actuatorCache,
-     IConfiguration config, ILogger<MqttListener> logger)
+         AlarmMonitor alarms, IConfiguration config, ILogger<MqttListener> logger)
         {
             _cache = cache;
             _actuatorCache = actuatorCache;
+            _alarms = alarms;
             _config = config;
             _logger = logger;
         }
-
         protected override async Task ExecuteAsync(CancellationToken
         stoppingToken)
         {
@@ -57,16 +61,18 @@ namespace ThermalStationScada.Web.Services
             _config["Mqtt:TopicFilter"]);
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-        private Task OnMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e)
+        private async Task OnMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e)
         {
             try
             {
                 string topic = e.ApplicationMessage.Topic;
                 string json = e.ApplicationMessage.ConvertPayloadToString();
+
                 if (topic.Contains("/actuators/"))
                 {
                     ActuatorPayload? actuatorPayload =
-                    JsonSerializer.Deserialize<ActuatorPayload>(json, JsonOptions);
+                        JsonSerializer.Deserialize<ActuatorPayload>(json, JsonOptions);
+
                     if (actuatorPayload is not null)
                     {
                         _actuatorCache.Update(new ActuatorState
@@ -77,11 +83,13 @@ namespace ThermalStationScada.Web.Services
                             ChangedAtUtc = actuatorPayload.ChangedAtUtc
                         });
                     }
-                    return Task.CompletedTask;
+
+                    return;
                 }
 
-                MqttPayload? payload = JsonSerializer.Deserialize<MqttPayload>
-                (json, JsonOptions);
+                MqttPayload? payload =
+                    JsonSerializer.Deserialize<MqttPayload>(json, JsonOptions);
+
                 if (payload is not null)
                 {
                     SensorReading reading = new SensorReading
@@ -91,14 +99,17 @@ namespace ThermalStationScada.Web.Services
                         Unit = payload.Unit,
                         MeasuredAtUtc = payload.MeasuredAtUtc
                     };
+
                     _cache.Update(reading);
+
+                    // Перевірка аварійного стану датчика
+                    await _alarms.CheckAsync(reading);
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Не вдалося обробити повідомлення");
             }
-            return Task.CompletedTask;
         }
 
         private class MqttPayload
