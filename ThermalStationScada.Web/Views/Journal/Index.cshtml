@@ -1,4 +1,19 @@
 ﻿<h2> Login journal</h2>
+<div class="page-header">
+    <a asp-controller="Scheme"
+       asp-action="Index"
+       class="btn btn-success">
+        <i class="bi bi-arrow-left"></i>
+        До мнемосхеми
+    </a>
+
+    <a asp-controller="Journal"
+       asp-action="ExportCsv"
+       class="btn btn-success">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        Зберегти у CSV
+    </a>
+</div>
 
 <table class=" table table-sm mt-2">
     <tr><th>Час</th><th>Користувач</th><th>Результат</th><th>Ip</th></tr>

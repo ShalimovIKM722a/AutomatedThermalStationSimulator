@@ -1,6 +1,20 @@
 ﻿<h2>Історія показань</h2>
 
-<a asp-action="Index"> ← До мнемосхеми</a>
+<div class="page-header">
+    <a asp-controller="Scheme"
+       asp-action="Index"
+       class="btn btn-success">
+        <i class="bi bi-arrow-left"></i>
+        До мнемосхеми
+    </a>
+
+    <a asp-controller="Scheme"
+       asp-action="ExportCsv"
+       class="btn btn-success">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        Зберегти у CSV
+    </a>
+</div>
 
 <table class=" table table-sm mt-2">
     <tr><th>Час</th><th>Топік</th><th>Значення</th><th>Збережено</th></tr>
