@@ -3,6 +3,7 @@ using Models.Systems;
 
 namespace AutomatedThermalStationSimulator.Mqtt
 {
+    public enum ControlMode { Auto, On, Off }
     public class ActuatorConfiguration
     {
         public string Name { get; set; }
@@ -35,23 +36,37 @@ namespace AutomatedThermalStationSimulator.Mqtt
             OffLevel = offLevel;
             OnWhenAbove = onWhenAbove;
         }
+        private volatile ControlMode _mode = ControlMode.Auto;
+        private ControlMode _appliedMode = ControlMode.Auto;
+        public ControlMode Mode { get => _mode; set => _mode = value; }
+
         // Повертає причину, якщо стан механізму змінився, інакше null
         public string? Evaluate()
         {
+            ControlMode mode = Mode;
+            bool modeChanged = mode != _appliedMode;
+            _appliedMode = mode;
+
+            if (mode != ControlMode.Auto)
+            {
+                if (mode == ControlMode.On) Actuator.TurnOn();
+                else Actuator.TurnOff();
+                return modeChanged ? $"manual command: {mode}" : null;
+            }
+
             double value = ControlSensor.Value;
             if (!Actuator.IsOn && ShouldTurnOn(value))
             {
                 Actuator.TurnOn();
                 return $"{ControlSensor.Name} = {Math.Round(value, 1)}, " +
-                $"{(OnWhenAbove ? "above" : "below")} {OnLevel}";
+                       $"{(OnWhenAbove ? "above" : "below")} {OnLevel}";
             }
             if (Actuator.IsOn && ShouldTurnOff(value))
             {
                 Actuator.TurnOff();
-                return $"{ControlSensor.Name} = {Math.Round(value, 1)}, " +
-                $"back to normal ({OffLevel})";
+                return $"{ControlSensor.Name} = {Math.Round(value, 1)}, back to normal ({OffLevel})";
             }
-            return null;
+            return modeChanged ? "auto mode" : null;
         }
         private bool ShouldTurnOn(double value)
         {

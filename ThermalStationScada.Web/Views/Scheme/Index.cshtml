@@ -1,5 +1,4 @@
-﻿
-@using System.Globalization
+﻿@using System.Globalization
 @using Models.Entities
 
 @{
@@ -26,9 +25,7 @@
 
             <div class="sensor"
                  data-topic="@s.Topic"
-                 data-max="@s.Max"
                  style="left: @x%; top: @y%;">
-
                 <div class="name">@s.Name</div>
                 <div class="value">—</div>
             </div>
@@ -36,64 +33,78 @@
 
         @foreach (ActuatorView a in (IReadOnlyList<ActuatorView>)ViewBag.Actuators)
         {
-            var x = (a.X * 100.0 / 1728)
-                .ToString("0.###", CultureInfo.InvariantCulture);
-
-            var y = (a.Y * 100.0 / 1024)
-                .ToString("0.###", CultureInfo.InvariantCulture);
+            var x = (a.X * 100.0 / 1728).ToString("0.###", CultureInfo.InvariantCulture);
+            var y = (a.Y * 100.0 / 1024).ToString("0.###", CultureInfo.InvariantCulture);
 
             <div class="actuator off"
                  data-topic="@a.Topic"
                  data-kind="@a.Kind"
                  style="left: @x%; top: @y%;">
-
                 <span class="icon">@(a.Kind == "fire" ? "🔥" : "🚰")</span>
-
                 <div class="info">
                     <div class="name">@a.Name</div>
                     <div class="state">ВИМК</div>
                 </div>
-
             </div>
         }
 
     </div>
 
-    <table class="cal">
-        <caption>
-            @uk.TextInfo.ToTitleCase(today.ToString("MMMM yyyy", uk))
-        </caption>
+    <div class="side-panel">
+        <table class="cal">
+            <caption>
+                @uk.TextInfo.ToTitleCase(today.ToString("MMMM yyyy", uk))
+            </caption>
 
-        <tr>
-            <th>Пн</th>
-            <th>Вт</th>
-            <th>Ср</th>
-            <th>Чт</th>
-            <th>Пт</th>
-            <th>Сб</th>
-            <th>Нд</th>
-        </tr>
+            <tr>
+                <th>Пн</th>
+                <th>Вт</th>
+                <th>Ср</th>
+                <th>Чт</th>
+                <th>Пт</th>
+                <th>Сб</th>
+                <th>Нд</th>
+            </tr>
 
-        <tr>
-            @for (int i = 0; i < offset; i++)
-            {
-                <td></td>
-            }
-
-            @for (int d = 1; d <= days; d++)
-            {
-                bool isWeekend = (offset + d - 1) % 7 >= 5;
-                string css = d == today.Day ? "today" : (isWeekend ? "weekend" : "");
-
-                <td class="@css">@d</td>
-
-                if ((offset + d) % 7 == 0)
+            <tr>
+                @for (int i = 0; i < offset; i++)
                 {
-                    @:</tr><tr>
+                    <td></td>
                 }
+
+                @for (int d = 1; d <= days; d++)
+                {
+                    bool isWeekend = (offset + d - 1) % 7 >= 5;
+                    string css = d == today.Day ? "today" : (isWeekend ? "weekend" : "");
+
+                    <td class="@css">@d</td>
+
+                    if ((offset + d) % 7 == 0)
+                    {
+                        @:</tr><tr>
+                    }
+                }
+            </tr>
+        </table>
+
+        <p class="text-success mt-2">@TempData["Message"]</p>
+
+        @if (User.IsInRole("Operator") || User.IsInRole("Technician") || User.IsInRole("Admin"))
+        {
+            foreach (var (id, title) in new[] { ("FuelCombustion", "Паливне горіння"), ("WaterFlowValve", "Клапан подачі води") })
+            {
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">@title</div>
+                    <form method="post" asp-action="Command" class="card-body d-grid gap-2">
+                        <input type="hidden" name="actuator" value="@id" />
+                        <button class="btn btn-success" name="command" value="on">Увімкнути</button>
+                        <button class="btn btn-secondary" name="command" value="off">Вимкнути</button>
+                        <button class="btn btn-outline-primary" name="command" value="auto">Авто</button>
+                    </form>
+                </div>
             }
-        </tr>
-    </table>
+        }
+    </div>
 </div>
 
 <form method="post" asp-action="Save">

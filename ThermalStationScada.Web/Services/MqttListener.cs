@@ -17,6 +17,8 @@ namespace ThermalStationScada.Web.Services
         private readonly IConfiguration _config;
         private readonly ILogger<MqttListener> _logger;
 
+        private IMqttClient? _client;
+
         public MqttListener(LiveValuesCache cache, ActuatorStateCache actuatorCache,
          AlarmMonitor alarms, IConfiguration config, ILogger<MqttListener> logger)
         {
@@ -26,11 +28,33 @@ namespace ThermalStationScada.Web.Services
             _config = config;
             _logger = logger;
         }
+        // Команда для симулятора: on, off або auto
+        public async Task<bool> SendCommandAsync(string actuator, string command)
+        {
+            if (_client is null || !_client.IsConnected)
+            {
+                return false;
+            }
+
+            try
+            {
+                await _client.PublishStringAsync(
+                    $"thermalStation/1/commands/{actuator}", command);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Команду не надіслано: {Message}", ex.Message);
+                return false;
+            }
+        }
+
         protected override async Task ExecuteAsync(CancellationToken
         stoppingToken)
         {
             MqttClientFactory factory = new MqttClientFactory();
             using IMqttClient client = factory.CreateMqttClient();
+            _client = client;
             client.ApplicationMessageReceivedAsync += OnMessageReceivedAsync;
             MqttClientOptions options = new MqttClientOptionsBuilder()
             .WithTcpServer(_config["Mqtt:Host"],

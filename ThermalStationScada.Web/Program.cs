@@ -19,7 +19,8 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddSingleton<LiveValuesCache>();
 builder.Services.AddSingleton<ActuatorStateCache>();
 builder.Services.AddSingleton<SchemeConfigService>();
-builder.Services.AddHostedService<MqttListener>();
+builder.Services.AddSingleton<MqttListener>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MqttListener>());
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 {
@@ -101,8 +102,6 @@ builder.Services.AddSingleton<INotificationChannel, EmailChannel>();
 
 builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddSingleton<AlarmMonitor>();
-
-builder.Services.AddHostedService<MqttListener>();
 
 var app = builder.Build();
 

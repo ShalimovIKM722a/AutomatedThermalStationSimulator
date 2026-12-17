@@ -208,3 +208,11 @@ body {
     .page-header .btn {
         white-space: nowrap;
     }
+.side-panel {
+    width: 280px;
+    flex-shrink: 0;
+}
+
+    .side-panel .cal {
+        width: 100%;
+    }

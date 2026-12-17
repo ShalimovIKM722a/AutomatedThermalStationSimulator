@@ -36,6 +36,28 @@ public class Program
 
             Console.WriteLine("Connected to MQTT broker.");
 
+            mqttClient.ApplicationMessageReceivedAsync += e =>
+            {
+                string name = e.ApplicationMessage.Topic.Split('/')[^1];
+                string command = e.ApplicationMessage.ConvertPayloadToString();
+
+                var actuator = actuators.FirstOrDefault(
+                    a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+                if (actuator is not null &&
+                    Enum.TryParse(command, true, out ControlMode mode) &&
+                    Enum.IsDefined(mode))
+                {
+                    actuator.Mode = mode;
+                    Console.WriteLine($"Command: {actuator.Name} -> {mode}");
+                }
+                return Task.CompletedTask;
+            };
+
+            await mqttClient.SubscribeAsync(factory.CreateSubscribeOptionsBuilder()
+                .WithTopicFilter("thermalStation/1/commands/#")
+                .Build());
+
             await RunSimulationAsync(mqttClient, sensors, actuators);
 
             await mqttClient.DisconnectAsync();
@@ -188,14 +210,15 @@ public class Program
     }
 
     private static async Task PublishSensorReadingAsync(
-        IMqttClient mqttClient,
-        SensorConfiguration configuration)
+     IMqttClient mqttClient,
+     SensorConfiguration configuration)
     {
         configuration.Sensor.ReadValue();
 
         string payload = JsonSerializer.Serialize(new
         {
             value = Math.Round(configuration.Sensor.Value, 2),
+            unit = configuration.Unit,
             measuredAtUtc = DateTimeOffset.UtcNow
         });
 
